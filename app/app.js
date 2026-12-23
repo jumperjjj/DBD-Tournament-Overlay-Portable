@@ -6,13 +6,13 @@ const clamp=(v,min,max)=>Math.max(min,Math.min(max,Math.round(Number(v)||0)));
 function merge(target,patch){for(const [k,v] of Object.entries(patch)){if(['a','b'].includes(k))Object.assign(target[k] ||= {},v);else target[k]=v;}return target;}
 function scaleActual(display){return 90+(clamp(display,50,100)-50)*.4;}
 function scaleDisplay(actual){return Math.round(50+(Math.max(90,Math.min(110,Number(actual)||100))-90)/.4);}
-function normalizeLocal(){state.hudTop=clamp(state.hudTop??32,6,100);state.hudScale=Math.max(90,Math.min(110,Number(state.hudScale)||100));state.bgOpacity=clamp(state.bgOpacity??85,0,100);state.bgColor ||= '#0d121a';state.bestOf=state.bestOf===3?3:5;const max=(state.bestOf+1)/2;for(const s of ['A','B'])state['score'+s]=clamp(state['score'+s],0,max);state.currentSet=clamp(state.currentSet,1,state.bestOf);}
+function normalizeLocal(){state.hudTop=clamp(state.hudTop??32,6,100);state.hudScale=Math.max(90,Math.min(110,Number(state.hudScale)||100));state.bgOpacity=clamp(state.bgOpacity??85,0,100);state.bgColor ||= '#0c0f14';state.bestOf=state.bestOf===3?3:5;const max=(state.bestOf+1)/2;for(const s of ['A','B'])state['score'+s]=clamp(state['score'+s],0,max);state.currentSet=clamp(state.currentSet,1,state.bestOf);}
 function edit(patch){merge(state,patch);normalizeLocal();const last=pending.length-1;if(last>=0&&(!sending||last>0))merge(pending[last],clone(patch));else pending.push(clone(patch));render();flush();}
 function step(side,key,delta){const limits={gen:5,hook:12,first:4};counterValue(side,key,clamp(state[side][key]+delta,0,limits[key]));}
 function counterValue(side,key,value){const limits={gen:5,hook:12,first:4};edit({[side]:{[key]:clamp(value,0,limits[key])}});}
 function scoreStep(side,delta){scoreValue(side,state['score'+side]+delta);}
 function scoreValue(side,value){edit({['score'+side]:clamp(value,0,(state.bestOf+1)/2)});}
-const defaultColors={"teamAColor":"#34d5c3","teamBColor":"#ff7166","bgColor":"#0d121a","accentColor":"#dce9ee"};
+const defaultColors={teamAColor:"#facc15",teamBColor:"#facc15",bgColor:"#0c0f14",accentColor:"#facc15"};
 function resetColor(key){if(Object.hasOwn(defaultColors,key))edit({[key]:defaultColors[key]});}
 let overlayDragId=null,overlayDragOffset=14;
 function positionFromPointer(event){const pad=$('#positionPad'),handle=$('#positionHandle'),rect=pad.getBoundingClientRect(),travel=rect.height-16-handle.offsetHeight;edit({hudTop:clamp(6+((event.clientY-rect.top-overlayDragOffset-8)/travel)*94,6,100)});}
@@ -30,6 +30,7 @@ function status(message,error=false){$('#connectionDot').title=message;$('#conne
 function setInput(id,value){const input=$('#'+id);if(input!==document.activeElement)input.value=value;}
 function render(){
  normalizeLocal();
+ renderCustom();
  for(const tile of document.querySelectorAll('[data-style]'))tile.setAttribute('aria-pressed',String(+tile.dataset.style===state.overlayStyle));
  const frame=$('#previewFrame');if(frame?.contentWindow)frame.contentWindow.postMessage({kind:'overlay-state',state},location.origin);
  document.documentElement.style.setProperty('--a',state.teamHighlights===false?state.accentColor:state.teamAColor);
@@ -37,7 +38,7 @@ function render(){
  $('#teamHighlights').checked=state.teamHighlights!==false;
  $('#overlayGradient').checked=state.overlayGradient!==false;
  const handle=$('#positionHandle');handle.style.top=(8+(state.hudTop-6)/94*48)+'px';handle.setAttribute('aria-valuenow',state.hudTop);handle.setAttribute('aria-valuetext',state.hudTop+' pixels do topo');
- document.body.className=state.overlayStyle<=4?'numeric':state.overlayStyle===6?'bars':state.overlayStyle===7?'circles':state.overlayStyle===8?'chevrons':'diamonds';
+ document.body.className=state.overlayStyle<=3?'numeric':'marked';
  for(const k of ['championship','teamA','teamB','scoreA','scoreB','overlayStyle','bestOf','teamAColor','teamBColor','accentColor','bgColor','bgOpacity'])setInput(k,state[k]);
  const sets=$('#setButtons');if(sets.children.length!==state.bestOf)sets.innerHTML=Array.from({length:state.bestOf},(_,i)=>'<button type="button" aria-label="Set '+(i+1)+'" onclick="edit({currentSet:'+(i+1)+'})">'+(i+1)+'</button>').join('');for(const [i,button] of [...sets.children].entries()){const selected=i+1===state.currentSet;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));}
  setInput('hudScale',scaleDisplay(state.hudScale));$('#scaleValue').textContent=scaleDisplay(state.hudScale);$('#opacityValue').textContent=state.bgOpacity+'%';
@@ -68,7 +69,7 @@ async function flush(){
 async function load(){
  try{
   const response=await fetch('/state');if(!response.ok)throw Error();state=await response.json();render();$('#resetDialog').addEventListener('cancel',()=>{pendingReset=null;});
-  $('#obsUrl').value=location.origin+'/overlay.html';
+  refreshOnline();setInterval(refreshOnline,4000);
   events?.close();events=new EventSource('/events');events.onmessage=event=>{if(sending||pending.length)return;state=JSON.parse(event.data);render();status('Sincronizado');};events.onerror=()=>status('Servidor desconectado. Reconectando…',true);status('Sincronizado');
  }catch(error){status('Servidor indisponível. Reconectando…',true);setTimeout(load,1500);}
 }
@@ -85,3 +86,11 @@ window.addEventListener('DOMContentLoaded',()=>{
  frame.addEventListener('load',()=>{if(state)frame.contentWindow.postMessage({kind:'overlay-state',state},location.origin);});
  if(window.__TAURI__)desktopAction('status');else{$('#desktopToggle').hidden=true;$('#desktopLock').hidden=true;$('#desktopHint').hidden=true;}
 });
+
+const customNumbers=['overlayWidth','nameSize','statSize','iconSize','scoreSize','titleSize','markSize','gradientStrength','glowIntensity','glowRadius','portraitSize'];
+let gallery=[],gallerySide='A',stylePreviewsReady=false;
+function customTab(index){document.querySelectorAll('[data-custom-tab]').forEach(el=>el.setAttribute('aria-selected',String(+el.dataset.customTab===index)));document.querySelectorAll('[data-custom-panel]').forEach(el=>el.hidden=+el.dataset.customPanel!==index);}
+function renderCustom(){for(const key of customNumbers){setInput(key,state[key]);const out=$('#'+key+'Value');if(out)out.textContent=state[key]+(out.dataset.unit||'');}for(const key of ['glowEnabled','glowNames','glowScores','glowStats','glowTitle','showKillers'])$('#'+key).checked=!!state[key];for(const key of ['glowColor','bgColor2','fontFamily'])setInput(key,state[key]);for(const side of ['A','B']){const found=gallery.find(k=>k.file===state['killer'+side]);$('#chooseKiller'+side).textContent=found?.name||'Escolher killer';}if(!stylePreviewsReady){document.querySelectorAll('[data-style-preview]').forEach(el=>{el.innerHTML=TournamentRenderer.svg({...state,overlayStyle:+el.dataset.stylePreview,teamA:'TIME A',teamB:'TIME B',scoreA:2,scoreB:1,a:{first:1,hook:4,gen:2},b:{first:2,hook:6,gen:3},showKillers:false},{prefix:'thumb-'+el.dataset.stylePreview});});stylePreviewsReady=true;}}
+async function openKiller(side){gallerySide=side;if(!gallery.length)gallery=await fetch('killers.json').then(r=>r.json());$('#killerTitle').textContent='Escolher killer · Time '+side;$('#killerSearch').value='';filterKillers();$('#killerDialog').showModal();}
+function filterKillers(){const query=$('#killerSearch').value.toLowerCase(),grid=$('#killerGallery');grid.replaceChildren();for(const killer of gallery.filter(k=>k.name.toLowerCase().includes(query))){const button=document.createElement('button'),image=document.createElement('img'),name=document.createElement('span');button.type='button';button.setAttribute('aria-label',killer.name);image.src='killers/'+killer.file;image.alt='';image.loading='lazy';name.textContent=killer.name;button.append(image,name);button.onclick=()=>{edit({['killer'+gallerySide]:killer.file,showKillers:true});$('#killerDialog').close();};grid.append(button);}}
+async function refreshOnline(){try{const response=await fetch('/online');if(!response.ok)throw Error();const data=await response.json();$('#obsUrl').value=data.url;$('#onlineStatus').textContent=data.connected?'Online · Fonte pronta para o OBS':'Seu link está salvo. Aguardando conexão com o serviço online.';}catch{$('#onlineStatus').textContent='O link online é preparado pelo aplicativo portátil.';}}

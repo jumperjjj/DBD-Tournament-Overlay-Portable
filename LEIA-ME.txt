@@ -1,4 +1,4 @@
-DBD Tournament Overlay — 3.0 Teste 1 — Portátil
+DBD Tournament Overlay — 3.0 Teste 2 — Portátil
 
 Extraia o ZIP para uma pasta do seu usuário e execute DBD-Tournament-Overlay.exe.
 Não precisa instalar. Mantenha todos os arquivos juntos.
@@ -8,9 +8,21 @@ Use “Desbloquear posição” para arrastar o placar; bloqueie novamente para
 que os cliques atravessem a overlay e alcancem o jogo.
 
 No OBS, use Fonte de Navegador em 1920 × 1080 e o botão Copiar link OBS.
-O controle é feito neste aplicativo, sem dock no OBS.
+O link começa com https://dbd-tournament-overlay.pages.dev/overlay/
+e tem uma identificação aleatória exclusiva. Ele permanece o mesmo ao
+fechar e reabrir o aplicativo. O controle é feito no app, sem dock no OBS.
+Mantenha o aplicativo conectado à internet durante a transmissão.
+
+Personalizado permite ajustar tamanhos, fontes, degradê e glow.
+O glow acompanha somente as letras e números, sem caixa iluminada.
+As imagens dos killers são opcionais: Time A à esquerda, Time B à direita.
+
+Contadores espelhados, da esquerda para a direita:
+Time A: 1ST HOOK, HOOK, GERADORES.
+Time B: GERADORES, HOOK, 1ST HOOK.
 
 As configurações ficam na pasta Dados, ao lado do executável.
+Mantenha essa pasta para preservar o seu link ao mover ou atualizar o app.
 Fechar a janela recolhe o app para a bandeja. Para encerrar de verdade,
 use “Sair e encerrar overlay” no ícone da bandeja do Windows.
 

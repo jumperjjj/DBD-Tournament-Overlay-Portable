@@ -4,7 +4,7 @@
   "version": "3.0.0",
   "identifier": "com.jumperjjj.dbdtournamentportable",
   "build": {
-    "frontendDist": "../app"
+    "frontendDist": "../app/shell"
   },
   "app": {
     "windows": [],

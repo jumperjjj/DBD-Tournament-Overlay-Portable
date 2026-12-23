@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict'),crypto=require('node:crypto');
+const base='https://dbd-tournament-overlay.pages.dev',id=crypto.randomBytes(16).toString('hex'),secret=crypto.randomBytes(32).toString('hex'),route=base+'/channel/'+id,headers={Authorization:'Bearer '+secret};
+let connection;
+(async()=>{
+ assert.equal((await fetch(base+'/health')).status,200);
+ assert.equal((await fetch(route+'/register',{method:'POST',headers})).status,200);
+ assert.equal((await fetch(route+'/register',{method:'POST',headers:{Authorization:'Bearer '+crypto.randomBytes(32).toString('hex')}})).status,409);
+ assert.equal((await fetch(route+'/state',{method:'PUT',body:'{}'})).status,401);
+ const socket=new WebSocket(base.replace('https','wss')+'/channel/'+id+'/ws','tournament-viewer');connection=socket;await new Promise((resolve,reject)=>{socket.onopen=resolve;socket.onerror=reject;});
+ const received=new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('No live snapshot')),8000);socket.onmessage=e=>{clearTimeout(timeout);resolve(JSON.parse(e.data));};});
+ const state={...require('../../app/default-state.json'),teamA:'TESTE A',teamB:'TESTE B',overlayStyle:5,scoreA:2};
+ assert.equal((await fetch(route+'/state',{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(state)})).status,200);
+ assert.equal((await received).teamA,'TESTE A');
+ assert.equal((await fetch(route+'/snapshot').then(r=>r.json())).scoreA,2);
+ for(const asset of ['tournament-render.js','assets/BebasNeue-Regular.ttf','killers/terrifier.png'])assert.equal((await fetch(base+'/app-assets/'+asset)).status,200);
+ const html=await fetch(base+'/overlay/'+id).then(r=>r.text());assert.ok(html.includes('<base href="/app-assets/">'));assert.ok(!html.includes(secret));
+ const closed=new Promise(resolve=>socket.onclose=resolve);socket.send(JSON.stringify({scoreA:999}));assert.equal((await closed).code,1008);assert.equal((await fetch(route+'/snapshot').then(r=>r.json())).scoreA,2);
+ console.log('Online verified: registration, owner authentication, live delivery, read-only viewer, fonts and killer images.');
+ console.log('Viewer for functional verification: '+base+'/overlay/'+id);
+})().catch(error=>{try{connection?.close();}catch{}console.error(error.message);process.exitCode=1;});

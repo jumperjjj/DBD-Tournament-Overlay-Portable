@@ -1,34 +1,35 @@
-# DBD Tournament Overlay Portable
+# DBD Tournament Overlay Portable — 3.0 / Teste 2
 
-Aplicativo Windows portátil para campeonatos de Dead by Daylight. Esta é a **3.0 — Teste 1**, independente do DBD Overlay Studio.
+Aplicativo portátil para campeonatos e partidas ranked de Dead by Daylight. Distribuição de teste, sem instalador e sem publicação de release.
 
-Extraia o ZIP para uma pasta do seu usuário e abra `DBD-Tournament-Overlay.exe`. Não há instalador. As configurações ficam em `Dados/`, ao lado do executável. Requer Windows 10/11 x64 com WebView2 Runtime.
+Extraia o ZIP em uma pasta do seu usuário e abra DBD-Tournament-Overlay.exe. Feche o portátil anterior antes de abrir a nova versão. Requer Windows 10/11 x64 e WebView2 Runtime.
 
-## Transmissão
+## Seis estilos novos
 
-Controle tudo pelo aplicativo. O botão **Copiar link OBS** fornece uma fonte de navegador local para configurar em **1920 × 1080**. Mantenha o aplicativo aberto durante a transmissão. O OBS não precisa de dock.
+Sacro, Ápice e Fenda têm versões de placar numérico e de marcações de vitórias. Cada composição usa silhuetas recortadas, elementos destacados e distribuição própria das estatísticas. A base é escura, com detalhes amarelos; cores independentes por time são opcionais.
 
-Uma janela transparente também mostra o placar no desktop. Desbloqueie a posição para arrastar; bloqueie novamente para os cliques atravessarem a overlay. Fechar o controle recolhe o aplicativo para a bandeja. O menu **Sair e encerrar overlay** encerra tudo.
+Da esquerda para a direita, o Time A mostra **1ST hook → hook → geradores**; o Time B mostra **geradores → hook → 1ST hook**. Os símbolos são maiores e o rótulo 1ST fica destacado.
 
-## Estilos novos
+As fotos de killers são opcionais, escolhidas na galeria compartilhada com o Studio: à esquerda, fora do card do Time A; à direita, fora do card do Time B. Não há espaço reservado para emblemas de time.
 
-Arena, Horizonte, Obsidiana e Circuito mostram o placar numérico. Eclipse, Pulso, Nexus e Fragmento usam marcações de vitórias. Os oito estilos espelham a composição do time B: nomes, ícones, contadores e vitórias mantêm a leitura correta.
+## Personalização
 
-MD3/MD5, set atual, time de killer, geradores, ganchos e primeiros ganchos continuam disponíveis. Cores independentes, degradê, opacidade e escala atualizam ao vivo. A prévia no aplicativo acompanha a fonte do OBS.
+As abas Tamanho, Overlay, Glow, Textos e Imagens controlam largura, tamanhos dos nomes, números, símbolos e marcadores, degradê, fontes e fotos. O glow acompanha as letras e números; os fundos não recebem glow.
 
-Os estudos de composição usaram a transmissão da [Revival Divisions League](https://www.twitch.tv/videos/2958743937?t=0h8m0s), o [HUD do VCT](https://valorantesports.com/pt-BR/news/vct-2025-season-wrap-up) e a [produção da BLAST](https://blast.tv/article/blast-fall-final-2023-innovations) como referências. Os estilos deste projeto foram desenhados separadamente; não incluem logos ou arquivos gráficos dessas ligas.
+MD3/MD5, placar, set, geradores, ganchos e primeiros ganchos continuam editáveis ao vivo. As alterações aparecem imediatamente na prévia. A janela transparente pode ser desbloqueada para arrastar e bloqueada para os cliques atravessarem até o jogo.
 
-## Desenvolvimento
+## Link online do OBS
 
-```powershell
-npm ci
-npm test
-npm run preview
-cargo test --manifest-path src-tauri/Cargo.toml
-npm run dist
-node scripts/smoke-native.cjs
-```
+O aplicativo gera um endereço exclusivo em https://dbd-tournament-overlay.pages.dev/overlay/ seguido de um identificador aleatório. Use o botão Copiar link OBS e uma Fonte de Navegador em **1920 × 1080**. Não é necessário dock no OBS nem conta no aplicativo.
 
-O build usa Tauri/Rust com HTML, CSS e JavaScript locais. O servidor escuta somente `127.0.0.1:8766`. O estado é validado no servidor e persistido antes da transmissão via SSE. A interface envia alterações locais imediatamente e reúne apenas alterações ainda não enviadas.
+O mesmo endereço é preservado ao fechar e reabrir. Configurações e identificação ficam na pasta Dados, ao lado do executável. Preserve essa pasta ao mover ou atualizar o portátil. Mantenha o aplicativo conectado à internet durante a transmissão. A credencial de escrita fica local e não aparece na fonte pública.
 
-O GitHub Actions verifica JavaScript, Rust, inicialização nativa, origem das requisições e persistência. O ZIP de teste contém o executável e instruções, sem instalador. O teste nativo usa dados temporários isolados.
+Fechar a janela recolhe o aplicativo para a bandeja. Use Sair e encerrar overlay no ícone da bandeja para encerrar tudo.
+
+## Desenvolvimento e verificações
+
+Execute npm ci, npm test e npm run preview para testar a interface. Gere os recursos com node scripts/embed-assets.cjs; compile com npm run dist. O teste nativo é node scripts/smoke-native.cjs; DBD_TEST_ONLINE=1 verifica também a sincronização online com dados temporários isolados.
+
+Os testes verificam espelhamento, seis estilos, glow de texto, sanitização, fotos opcionais, limites, persistência, controle das janelas e estabilidade do link. O aplicativo usa Tauri/Rust, HTML, CSS, JavaScript e SVG. Os serviços de transmissão em Workers/Pages têm fonte em scripts/cloud.
+
+A transmissão da [Revival Divisions League](https://www.twitch.tv/videos/2958743937?t=0h8m0s) foi usada como referência de hierarquia e distribuição; os desenhos são próprios e não contêm arquivos gráficos da liga.

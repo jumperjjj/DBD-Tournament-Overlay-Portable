@@ -23,7 +23,7 @@ test('OBS endpoints, independent edits, SSE, persistence and validation',async()
   await patch({a:{hook:8},scoreB:2});
   let s=await (await fetch(base+'/state')).json();assert.equal(s.a.gen,3);assert.equal(s.a.hook,8);assert.equal(s.scoreB,2);
   await patch({a:{gen:999,first:-1},overlayStyle:30,teamAColor:'bad',scoreA:-4});
-  s=await (await fetch(base+'/state')).json();assert.equal(s.a.gen,5);assert.equal(s.a.first,0);assert.equal(s.overlayStyle,8);assert.equal(s.teamAColor,'#34d5c3');assert.equal(s.scoreA,0);
+  s=await (await fetch(base+'/state')).json();assert.equal(s.a.gen,5);assert.equal(s.a.first,0);assert.equal(s.overlayStyle,6);assert.equal(s.teamAColor,'#facc15');assert.equal(s.scoreA,0);
   assert.equal((await patch([])).status,400);
   assert.equal((await fetch(base+'/state',{method:'PATCH',headers:{'Content-Type':'application/json',Origin:'https://example.com'},body:'{}'})).status,403);
   assert.equal((await patch({championship:'x'.repeat(70000)})).status,413);

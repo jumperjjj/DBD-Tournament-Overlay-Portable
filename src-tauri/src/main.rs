@@ -1,6 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod server;
+mod assets;
+mod online;
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
@@ -70,17 +72,17 @@ fn main() {
             let overlay = WebviewWindowBuilder::new(app, "overlay", WebviewUrl::External(format!("{base}/overlay.html?desktop").parse()?))
                 .title("DBD Tournament Overlay — Placar")
                 .data_directory(data_dir.join("WebView"))
-                .inner_size(1280.0, 230.0).position(60.0,30.0)
+                .inner_size(1440.0, 290.0).position(60.0,30.0)
                 .transparent(true).decorations(false).resizable(false)
                 .always_on_top(true).skip_taskbar(true).focused(false).shadow(false).build()?;
             if let Some(monitor) = overlay.current_monitor()? {
                 let size = monitor.size().to_logical::<f64>(monitor.scale_factor());
                 let origin = monitor.position().to_logical::<f64>(monitor.scale_factor());
-                overlay.set_position(tauri::LogicalPosition::new(origin.x + ((size.width-1280.0)/2.0).max(0.0),origin.y+30.0))?;
+                overlay.set_position(tauri::LogicalPosition::new(origin.x + ((size.width-1440.0)/2.0).max(0.0),origin.y+30.0))?;
             }
             overlay.set_ignore_cursor_events(true)?;
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(format!("{base}/panel.html").parse()?))
-                .title("DBD Tournament Overlay · 3.0 Teste 1")
+                .title("DBD Tournament Overlay · 3.0 Teste 2")
                 .data_directory(data_dir.join("WebView"))
                 .inner_size(1180.0, 840.0).min_inner_size(900.0, 650.0).build()?;
             let open = MenuItem::with_id(app, "open", "Abrir aplicativo", true, None::<&str>)?;

@@ -21,10 +21,12 @@ function normalize(value) {
   else if (typeof fallback === typeof v && v !== undefined && v !== null) s[k] = v;
  }
  const clamp = (v,lo,hi,fallback=lo) => Math.round(Math.max(lo,Math.min(hi,Number.isFinite(v)?v:fallback)));
- for (const k of ['accentColor','teamAColor','teamBColor','bgColor']) if (!/^#[0-9a-f]{6}$/i.test(s[k])) s[k]=defaults[k];
+ for (const k of ['accentColor','teamAColor','teamBColor','bgColor','bgColor2','glowColor']) if (!/^#[0-9a-f]{6}$/i.test(s[k])) s[k]=defaults[k];
  s.hudScale=Math.max(90,Math.min(110,Number.isFinite(s.hudScale)?s.hudScale:100));
  s.bestOf=s.bestOf===3?3:5;const target=(s.bestOf+1)/2;
- for (const [k,lo,hi] of [['overlayStyle',1,8],['currentSet',1,s.bestOf],['scoreA',0,target],['scoreB',0,target],['bgOpacity',0,100],['hudTop',6,100]]) s[k]=clamp(s[k],lo,hi);
+ for (const [k,lo,hi] of [['overlayStyle',1,6],['currentSet',1,s.bestOf],['scoreA',0,target],['scoreB',0,target],['bgOpacity',0,100],['hudTop',6,100],['overlayWidth',960,1400],['nameSize',20,40],['statSize',20,40],['iconSize',26,46],['scoreSize',34,62],['titleSize',10,22],['markSize',12,26],['gradientStrength',0,45],['glowIntensity',0,100],['glowRadius',2,24],['portraitSize',76,148]]) s[k]=clamp(s[k],lo,hi);
+ if(!['bebas','rajdhani','bahnschrift'].includes(s.fontFamily))s.fontFamily=defaults.fontFamily;
+ const files=require('../app/killers.json').map(k=>k.file);for(const key of ['killerA','killerB'])if(!files.includes(s[key]))s[key]='';
  for (const side of ['a','b']) {const counts={};for (const [k,max] of [['gen',5],['hook',12],['first',4]]) counts[k]=clamp(s[side][k],0,max);s[side]=counts;}
  if (s.killerSide!=='B') s.killerSide='A';
  for (const [k,limit] of [['teamA',48],['teamB',48],['championship',60]]) s[k]=Array.from(s[k]).slice(0,limit).join('');
@@ -36,8 +38,8 @@ function createServer({stateFile}={}) {
  if (stateFile && fs.existsSync(stateFile)) state=normalize(JSON.parse(fs.readFileSync(stateFile,'utf8')));
  const clients = new Set();
  const root = path.resolve(__dirname,'../app');
- const allowed = new Set(['panel.html','panel.css','app.js','overlay.html','overlay.css','assets/generator.png','assets/hook.png','assets/killer.png','assets/survivor.png']);
- const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png'};
+ const allowed = new Set(['panel.html','panel.css','app.js','overlay.html','overlay.css','tournament-render.js','tournament-overlay.js','killers.json','assets/generator.png','assets/hook.png','assets/killer.png','assets/survivor.png','assets/BebasNeue-Regular.ttf','assets/Rajdhani-Bold.ttf','assets/Inter.ttf','assets/icon.png',...require('../app/killers.json').map(k=>'killers/'+k.file)]);
+ const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.webp':'image/webp','.json':'application/json','.ttf':'font/ttf'};
  const server = http.createServer((req,res)=>{
   const url = new URL(req.url,'http://127.0.0.1');
   if (url.pathname==='/events' && req.method==='GET') {
