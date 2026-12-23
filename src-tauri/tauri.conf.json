@@ -1,0 +1,38 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "DBD Tournament Overlay Portable",
+  "version": "3.0.0",
+  "identifier": "com.jumperjjj.dbdtournamentportable",
+  "build": {
+    "frontendDist": "../app"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "capabilities": [
+        {
+          "identifier": "local-windows",
+          "description": "Controle das janelas locais do aplicativo",
+          "windows": [
+            "main",
+            "overlay"
+          ],
+          "remote": {
+            "urls": [
+              "http://127.0.0.1:8766/*"
+            ]
+          },
+          "permissions": []
+        }
+      ]
+    },
+    "withGlobalTauri": true
+  },
+  "bundle": {
+    "active": false,
+    "targets": [],
+    "icon": [
+      "icon.ico"
+    ]
+  }
+}

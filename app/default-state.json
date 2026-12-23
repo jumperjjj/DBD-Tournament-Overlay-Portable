@@ -1,0 +1,30 @@
+{
+  "overlayStyle": 1,
+  "bestOf": 5,
+  "accentColor": "#dce9ee",
+  "teamAColor": "#34d5c3",
+  "teamBColor": "#ff7166",
+  "hudScale": 100,
+  "killerSide": "A",
+  "championship": "DBD CHAMPIONSHIP",
+  "teamA": "TIME A",
+  "teamB": "TIME B",
+  "scoreA": 0,
+  "scoreB": 0,
+  "currentSet": 1,
+  "a": {
+    "gen": 0,
+    "hook": 0,
+    "first": 0
+  },
+  "b": {
+    "gen": 0,
+    "hook": 0,
+    "first": 0
+  },
+  "bgColor": "#0d121a",
+  "bgOpacity": 92,
+  "teamHighlights": true,
+  "overlayGradient": true,
+  "hudTop": 32
+}

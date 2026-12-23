@@ -1,0 +1,18 @@
+DBD Tournament Overlay — 3.0 Teste 1 — Portátil
+
+Extraia o ZIP para uma pasta do seu usuário e execute DBD-Tournament-Overlay.exe.
+Não precisa instalar. Mantenha todos os arquivos juntos.
+
+O aplicativo abre o controle e uma overlay transparente no desktop.
+Use “Desbloquear posição” para arrastar o placar; bloqueie novamente para
+que os cliques atravessem a overlay e alcancem o jogo.
+
+No OBS, use Fonte de Navegador em 1920 × 1080 e o botão Copiar link OBS.
+O controle é feito neste aplicativo, sem dock no OBS.
+
+As configurações ficam na pasta Dados, ao lado do executável.
+Fechar a janela recolhe o app para a bandeja. Para encerrar de verdade,
+use “Sair e encerrar overlay” no ícone da bandeja do Windows.
+
+Requer Windows 10/11 x64 e Microsoft Edge WebView2 Runtime.
+Versão de teste: não substitui o DBD Overlay Studio instalado.
