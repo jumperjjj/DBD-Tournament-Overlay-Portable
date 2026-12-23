@@ -1,0 +1,56 @@
+name: Portable Windows test
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  portable:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import initial project sources
+        shell: pwsh
+        run: |
+          if (Test-Path code-source.zip) {
+            Expand-Archive -LiteralPath code-source.zip -DestinationPath . -Force
+            git rm code-source.zip
+            git add app scripts src-tauri tests package.json package-lock.json icon.ico README.md RELEASE_NOTES.md LEIA-ME.txt .gitignore
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Import portable tournament application sources'
+            git push origin HEAD:main
+          }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - name: Install build dependencies
+        run: npm ci
+      - name: Verify live controls and server
+        run: npm test
+      - name: Verify Rust validation
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Build portable executable without installer
+        run: npm run dist
+      - name: Verify native startup, persistence and local access
+        run: node scripts/smoke-native.cjs
+      - name: Package portable test
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force portable-test | Out-Null
+          Copy-Item -LiteralPath src-tauri/target/release/dbd-tournament-overlay.exe portable-test/DBD-Tournament-Overlay.exe
+          Copy-Item -LiteralPath LEIA-ME.txt portable-test/LEIA-ME.txt
+          $hash = (Get-FileHash -LiteralPath portable-test/DBD-Tournament-Overlay.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  DBD-Tournament-Overlay.exe" | Set-Content portable-test/SHA256SUMS.txt -Encoding ascii
+          Compress-Archive -Path portable-test/* -DestinationPath DBD-Tournament-Overlay-3.0-Teste-1-Portatil.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DBD-Tournament-Overlay-3.0-Teste-1-Portatil
+          path: DBD-Tournament-Overlay-3.0-Teste-1-Portatil.zip
+          retention-days: 30
+          if-no-files-found: error
