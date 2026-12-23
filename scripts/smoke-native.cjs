@@ -20,9 +20,18 @@ async function start(){
 }
 async function stop(){if(!child)return;const running=child;child=null;if(running.exitCode!==null)return;await new Promise(r=>{running.once('exit',r);running.kill();});await delay(700);}
 async function patch(value){const r=await fetch(base+'/state',{method:'PATCH',headers:{'Content-Type':'application/json',Origin:base},body:JSON.stringify(value)});assert.equal(r.status,200);return r.json();}
+async function desktopRequest(action,origin=base){return fetch(base+'/desktop',{method:'POST',headers:{'Content-Type':'application/json',Origin:origin},body:JSON.stringify({action})});}
+async function desktop(action){const r=await desktopRequest(action);assert.equal(r.status,200);return r.json();}
+async function waitDesktop(){for(let n=0;n<150;n++){const response=await desktopRequest('status');if(response.ok)return response.json();await delay(200);}throw Error('Desktop window did not become ready');}
 (async()=>{
  try{
   await start();
+  const initialDesktop=await waitDesktop();assert.equal(initialDesktop.visible,true);assert.equal(initialDesktop.locked,true);
+  assert.equal((await desktopRequest('drag')).status,409);
+  assert.equal((await desktop('lock')).locked,false);assert.equal((await desktop('lock')).locked,true);
+  assert.equal((await desktop('toggle')).visible,false);assert.equal((await desktop('toggle')).visible,true);
+  assert.equal((await desktopRequest('toggle','https://example.com')).status,403);
+  assert.equal((await desktop('status')).visible,true);assert.equal((await desktopRequest('invalid')).status,400);
   for(const url of ['/panel.html','/overlay.html','/app.js','/assets/killer.png'])assert.equal((await fetch(base+url)).status,200);
   const changed=await patch({teamA:'Native Smoke A',bestOf:3,scoreA:99,currentSet:99,hudTop:42,overlayGradient:false,a:{gen:4,hook:7,first:2}});
   assert.equal(changed.scoreA,2);assert.equal(changed.currentSet,3);assert.equal(changed.hudTop,42);assert.equal(changed.overlayGradient,false);
@@ -30,6 +39,6 @@ async function patch(value){const r=await fetch(base+'/state',{method:'PATCH',he
   const denied=await fetch(base+'/state',{method:'PATCH',headers:{'Content-Type':'application/json',Origin:'https://example.com'},body:'{}'});assert.equal(denied.status,403);
   const controller=new AbortController();const events=await fetch(base+'/events',{signal:controller.signal});assert.equal(events.status,200);const reader=events.body.getReader();const initial=await reader.read();assert.match(new TextDecoder().decode(initial.value),/Native Smoke A/);controller.abort();
   await stop();const restored=await start();assert.equal(restored.teamA,'Native Smoke A');assert.equal(restored.hudTop,42);assert.equal(restored.a.hook,7);assert.equal(restored.overlayGradient,false);
-  console.log('Native smoke passed: startup, assets, validation, SSE, local origin guard and persistence.');
+  console.log('Native smoke passed: startup, desktop visibility and locking, assets, validation, SSE, local origin guard and persistence.');
  }finally{await stop();fs.rmSync(dataDir,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});

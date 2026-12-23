@@ -77,9 +77,7 @@ window.addEventListener('DOMContentLoaded',load);
 
 let desktopVisible=true,desktopLocked=true;
 async function desktopAction(action){
- const invoke=window.__TAURI__?.core?.invoke;
- if(!invoke){$('#desktopHint').textContent='A janela no desktop está disponível no aplicativo portátil.';return;}
- try{const result=await invoke('overlay_action',{action});desktopVisible=result.visible;desktopLocked=result.locked;$('#desktopToggle').textContent=desktopVisible?'Ocultar no desktop':'Mostrar no desktop';$('#desktopLock').textContent=desktopLocked?'Desbloquear posição':'Bloquear posição';$('#desktopLock').disabled=!desktopVisible;}catch{$('#desktopHint').textContent='Não foi possível controlar a janela da overlay.';}
+ try{const response=await fetch('/desktop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});if(!response.ok)throw Error('HTTP '+response.status);const result=await response.json();desktopVisible=result.visible;desktopLocked=result.locked;$('#desktopToggle').textContent=desktopVisible?'Ocultar no desktop':'Mostrar no desktop';$('#desktopLock').textContent=desktopLocked?'Desbloquear posição':'Bloquear posição';$('#desktopLock').disabled=!desktopVisible;$('#desktopHint').textContent=desktopLocked?'Desbloqueie a posição para arrastar a overlay.':'Arraste a própria overlay para mover.';}catch{$('#desktopHint').textContent='Não foi possível controlar a janela da overlay.';}
 }
 window.addEventListener('DOMContentLoaded',()=>{
  const stage=$('#livePreview'),frame=$('#previewFrame');

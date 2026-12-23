@@ -5,7 +5,7 @@ use std::{sync::Arc, path::PathBuf, convert::Infallible};
 use tokio::sync::{Mutex, watch};
 
 #[derive(Clone)]
-struct Store { value: Arc<Mutex<Value>>, tx: watch::Sender<String>, file: PathBuf }
+struct Store { value: Arc<Mutex<Value>>, tx: watch::Sender<String>, file: PathBuf, app: tauri::AppHandle }
 
 fn defaults() -> Value { serde_json::from_str(include_str!("../../app/default-state.json")).unwrap() }
 fn merge(target: &mut Value, patch: &Value) {
@@ -58,6 +58,12 @@ fn valid_origin(headers: &HeaderMap) -> bool {
         ["http://localhost:8766", "http://127.0.0.1:8766"].contains(&s)).unwrap_or(false)).unwrap_or(true)
 }
 async fn read(State(store): State<Store>) -> Json<Value> { Json(store.value.lock().await.clone()) }
+async fn desktop(State(store): State<Store>, headers: HeaderMap, Json(patch): Json<Value>) -> Result<Json<Value>, StatusCode> {
+    if !valid_origin(&headers) { return Err(StatusCode::FORBIDDEN); }
+    let action = patch.get("action").and_then(Value::as_str).ok_or(StatusCode::BAD_REQUEST)?;
+    if !matches!(action, "status" | "toggle" | "lock" | "drag") { return Err(StatusCode::BAD_REQUEST); }
+    crate::desktop_action(&store.app, action).map(Json).map_err(|_| StatusCode::CONFLICT)
+}
 async fn write(State(store): State<Store>, headers: HeaderMap, Json(patch): Json<Value>) -> Result<Json<Value>, StatusCode> {
     if !valid_origin(&headers) { return Err(StatusCode::FORBIDDEN); }
     if !patch.is_object() { return Err(StatusCode::BAD_REQUEST); }
@@ -100,7 +106,7 @@ async fn asset(uri: axum::http::Uri) -> Response {
     };
     ([(header::CONTENT_TYPE, mime), (header::CACHE_CONTROL, "no-cache")], data).into_response()
 }
-pub async fn start(dir: PathBuf) -> Result<u16, Box<dyn std::error::Error>> {
+pub async fn start(dir: PathBuf, app: tauri::AppHandle) -> Result<u16, Box<dyn std::error::Error>> {
     tokio::fs::create_dir_all(&dir).await?;
     let file = dir.join("state.json");
     let value = match tokio::fs::read(&file).await {
@@ -111,9 +117,10 @@ pub async fn start(dir: PathBuf) -> Result<u16, Box<dyn std::error::Error>> {
     };
     let (tx, _) = watch::channel(value.to_string());
     let router = Router::new().route("/state", get(read).patch(write).post(write))
+        .route("/desktop", axum::routing::post(desktop))
         .route("/events", get(events)).fallback(asset)
         .layer(DefaultBodyLimit::max(64 * 1024))
-        .with_state(Store { value: Arc::new(Mutex::new(value)), tx, file });
+        .with_state(Store { value: Arc::new(Mutex::new(value)), tx, file, app });
     let listener = tokio::net::TcpListener::bind("127.0.0.1:8766").await?;
     let port = listener.local_addr()?.port();
     tauri::async_runtime::spawn(async move { if let Err(e) = axum::serve(listener, router).await { eprintln!("{e}"); } });

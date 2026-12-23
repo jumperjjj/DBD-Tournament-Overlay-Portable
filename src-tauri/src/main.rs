@@ -9,17 +9,15 @@ use std::sync::Mutex;
 
 struct OverlayControl { visible: bool, locked: bool }
 
-#[tauri::command]
-fn overlay_action(window: tauri::WebviewWindow, action: String, state: tauri::State<'_, Mutex<OverlayControl>>) -> Result<serde_json::Value, String> {
-    let app = window.app_handle();
+fn desktop_action(app: &tauri::AppHandle, action: &str) -> Result<serde_json::Value, String> {
+    let state = app.state::<Mutex<OverlayControl>>();
     let overlay = app.get_webview_window("overlay").ok_or("Overlay indisponível")?;
     let mut control = state.lock().map_err(|_| "Controle indisponível")?;
     if action == "drag" {
-        if window.label() != "overlay" || control.locked { return Err("Arraste bloqueado".into()); }
+        if control.locked || !control.visible { return Err("Arraste bloqueado".into()); }
         overlay.start_dragging().map_err(|e| e.to_string())?;
     } else {
-        if window.label() != "main" { return Err("Ação permitida somente no aplicativo".into()); }
-        match action.as_str() {
+        match action {
             "toggle" => {
                 if control.visible { overlay.hide() } else { overlay.show() }.map_err(|e| e.to_string())?;
                 control.visible = !control.visible;
@@ -48,7 +46,6 @@ fn show_panel(app: &tauri::AppHandle) {
 fn main() {
     let result = tauri::Builder::default()
         .manage(Mutex::new(OverlayControl { visible: true, locked: true }))
-        .invoke_handler(tauri::generate_handler![overlay_action])
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show_panel(app)))
         .plugin(tauri_plugin_clipboard_manager::init())
         .setup(|app| {
@@ -57,12 +54,8 @@ fn main() {
             } else {
                 std::env::current_exe()?.parent().ok_or("Pasta do portátil indisponível")?.join("Dados")
             };
-            let port = tauri::async_runtime::block_on(server::start(data_dir.clone()))?;
+            let port = tauri::async_runtime::block_on(server::start(data_dir.clone(), app.handle().clone()))?;
             let base = format!("http://127.0.0.1:{port}");
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::External(format!("{base}/panel.html").parse()?))
-                .title("DBD Tournament Overlay · 3.0 Teste 1")
-                .data_directory(data_dir.join("WebView"))
-                .inner_size(1180.0, 840.0).min_inner_size(900.0, 650.0).build()?;
             let overlay = WebviewWindowBuilder::new(app, "overlay", WebviewUrl::External(format!("{base}/overlay.html?desktop").parse()?))
                 .title("DBD Tournament Overlay — Placar")
                 .data_directory(data_dir.join("WebView"))
@@ -75,6 +68,10 @@ fn main() {
                 overlay.set_position(tauri::LogicalPosition::new(origin.x + ((size.width-1280.0)/2.0).max(0.0),origin.y+30.0))?;
             }
             overlay.set_ignore_cursor_events(true)?;
+            WebviewWindowBuilder::new(app, "main", WebviewUrl::External(format!("{base}/panel.html").parse()?))
+                .title("DBD Tournament Overlay · 3.0 Teste 1")
+                .data_directory(data_dir.join("WebView"))
+                .inner_size(1180.0, 840.0).min_inner_size(900.0, 650.0).build()?;
             let open = MenuItem::with_id(app, "open", "Abrir aplicativo", true, None::<&str>)?;
             let copy = MenuItem::with_id(app, "copy", "Copiar URL da overlay", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Sair e encerrar overlay", true, None::<&str>)?;
