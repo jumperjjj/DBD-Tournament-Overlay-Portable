@@ -86,7 +86,7 @@ async fn desktop(State(store): State<Store>, headers: HeaderMap, Json(patch): Js
         let y = patch.get("y").and_then(Value::as_i64).filter(|v| (-32768..=32768).contains(v)).ok_or(StatusCode::BAD_REQUEST)?;
         return crate::move_overlay(&store.app,x as i32,y as i32).map(Json).map_err(|_| StatusCode::CONFLICT);
     }
-    if !matches!(action, "status" | "toggle" | "lock" | "drag") { return Err(StatusCode::BAD_REQUEST); }
+    if !matches!(action, "status" | "toggle" | "lock" | "drag" | "center") { return Err(StatusCode::BAD_REQUEST); }
     crate::desktop_action(&store.app, action).map(Json).map_err(|_| StatusCode::CONFLICT)
 }
 async fn write(State(store): State<Store>, headers: HeaderMap, Json(patch): Json<Value>) -> Result<Json<Value>, StatusCode> {
