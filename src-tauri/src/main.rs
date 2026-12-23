@@ -45,7 +45,7 @@ fn center_overlay(overlay: &tauri::WebviewWindow) -> tauri::Result<()> {
         let scale = monitor.scale_factor();
         let size = monitor.size().to_logical::<f64>(scale);
         let origin = monitor.position().to_logical::<f64>(scale);
-        let width = overlay.outer_size()?.to_logical::<f64>(overlay.scale_factor()).width;
+        let width = overlay.outer_size()?.to_logical::<f64>(overlay.scale_factor()?).width;
         overlay.set_position(tauri::LogicalPosition::new(origin.x + ((size.width-width)/2.0).max(0.0),origin.y+30.0))?;
     }
     Ok(())
