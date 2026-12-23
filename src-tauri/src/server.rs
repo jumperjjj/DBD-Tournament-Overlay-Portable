@@ -119,7 +119,7 @@ async fn asset(uri: axum::http::Uri) -> Response {
     let cache = if mime.starts_with("image/") || mime.starts_with("font/") { "public,max-age=86400" } else { "no-cache" };
     ([(header::CONTENT_TYPE, mime), (header::CACHE_CONTROL, cache)], data).into_response()
 }
-pub async fn start(dir: PathBuf, app: tauri::AppHandle) -> Result<u16, Box<dyn std::error::Error>> {
+pub async fn start(dir: PathBuf, app: tauri::AppHandle) -> Result<(u16, String), Box<dyn std::error::Error>> {
     tokio::fs::create_dir_all(&dir).await?;
     let file = dir.join("state.json");
     let value = match tokio::fs::read(&file).await {
@@ -130,6 +130,7 @@ pub async fn start(dir: PathBuf, app: tauri::AppHandle) -> Result<u16, Box<dyn s
     };
     let (tx, _) = watch::channel(value.to_string());
     let online = crate::online::start(&dir,tx.subscribe()).await?;
+    let overlay_url = online.read().await["url"].as_str().ok_or("Link OBS indisponível")?.to_owned();
     let router = Router::new().route("/state", get(read).patch(write).post(write))
         .route("/desktop", axum::routing::post(desktop))
         .route("/events", get(events)).fallback(asset)
@@ -139,7 +140,7 @@ pub async fn start(dir: PathBuf, app: tauri::AppHandle) -> Result<u16, Box<dyn s
     let listener = tokio::net::TcpListener::bind("127.0.0.1:8766").await?;
     let port = listener.local_addr()?.port();
     tauri::async_runtime::spawn(async move { if let Err(e) = axum::serve(listener, router).await { eprintln!("{e}"); } });
-    Ok(port)
+    Ok((port, overlay_url))
 }
 
 #[cfg(test)]

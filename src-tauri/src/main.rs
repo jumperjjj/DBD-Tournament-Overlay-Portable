@@ -67,7 +67,7 @@ fn main() {
             } else {
                 std::env::current_exe()?.parent().ok_or("Pasta do portátil indisponível")?.join("Dados")
             };
-            let port = tauri::async_runtime::block_on(server::start(data_dir.clone(), app.handle().clone()))?;
+            let (port, overlay_url) = tauri::async_runtime::block_on(server::start(data_dir.clone(), app.handle().clone()))?;
             let base = format!("http://127.0.0.1:{port}");
             let overlay = WebviewWindowBuilder::new(app, "overlay", WebviewUrl::External(format!("{base}/overlay.html?desktop").parse()?))
                 .title("DBD Tournament Overlay — Placar")
@@ -89,7 +89,6 @@ fn main() {
             let copy = MenuItem::with_id(app, "copy", "Copiar URL da overlay", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Sair e encerrar overlay", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &copy, &quit])?;
-            let overlay_url = format!("{base}/overlay.html");
             let mut tray = TrayIconBuilder::new().tooltip("DBD Tournament Overlay — servidor ativo")
                 .menu(&menu).on_menu_event(move |app, event| match event.id.as_ref() {
                     "open" => show_panel(app),
