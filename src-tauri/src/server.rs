@@ -61,6 +61,11 @@ async fn read(State(store): State<Store>) -> Json<Value> { Json(store.value.lock
 async fn desktop(State(store): State<Store>, headers: HeaderMap, Json(patch): Json<Value>) -> Result<Json<Value>, StatusCode> {
     if !valid_origin(&headers) { return Err(StatusCode::FORBIDDEN); }
     let action = patch.get("action").and_then(Value::as_str).ok_or(StatusCode::BAD_REQUEST)?;
+    if action == "move" {
+        let x = patch.get("x").and_then(Value::as_i64).filter(|v| (-32768..=32768).contains(v)).ok_or(StatusCode::BAD_REQUEST)?;
+        let y = patch.get("y").and_then(Value::as_i64).filter(|v| (-32768..=32768).contains(v)).ok_or(StatusCode::BAD_REQUEST)?;
+        return crate::move_overlay(&store.app,x as i32,y as i32).map(Json).map_err(|_| StatusCode::CONFLICT);
+    }
     if !matches!(action, "status" | "toggle" | "lock" | "drag") { return Err(StatusCode::BAD_REQUEST); }
     crate::desktop_action(&store.app, action).map(Json).map_err(|_| StatusCode::CONFLICT)
 }

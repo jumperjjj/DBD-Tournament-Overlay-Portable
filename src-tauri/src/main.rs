@@ -15,7 +15,9 @@ fn desktop_action(app: &tauri::AppHandle, action: &str) -> Result<serde_json::Va
     let mut control = state.lock().map_err(|_| "Controle indisponível")?;
     if action == "drag" {
         if control.locked || !control.visible { return Err("Arraste bloqueado".into()); }
-        overlay.start_dragging().map_err(|e| e.to_string())?;
+        let position = overlay.outer_position().map_err(|e| e.to_string())?;
+        let scale = overlay.scale_factor().map_err(|e| e.to_string())?;
+        return Ok(serde_json::json!({"visible":control.visible,"locked":control.locked,"x":position.x,"y":position.y,"scale":scale}));
     } else {
         match action {
             "toggle" => {
@@ -33,6 +35,15 @@ fn desktop_action(app: &tauri::AppHandle, action: &str) -> Result<serde_json::Va
         }
     }
     Ok(serde_json::json!({"visible":control.visible,"locked":control.locked}))
+}
+
+fn move_overlay(app: &tauri::AppHandle, x: i32, y: i32) -> Result<serde_json::Value, String> {
+    let state = app.state::<Mutex<OverlayControl>>();
+    let control = state.lock().map_err(|_| "Controle indisponível")?;
+    if control.locked || !control.visible { return Err("Arraste bloqueado".into()); }
+    app.get_webview_window("overlay").ok_or("Overlay indisponível")?
+        .set_position(tauri::PhysicalPosition::new(x,y)).map_err(|e| e.to_string())?;
+    Ok(serde_json::json!({"x":x,"y":y}))
 }
 
 fn show_panel(app: &tauri::AppHandle) {

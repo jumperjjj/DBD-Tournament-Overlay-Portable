@@ -20,7 +20,7 @@ async function start(){
 }
 async function stop(){if(!child)return;const running=child;child=null;if(running.exitCode!==null)return;await new Promise(r=>{running.once('exit',r);running.kill();});await delay(700);}
 async function patch(value){const r=await fetch(base+'/state',{method:'PATCH',headers:{'Content-Type':'application/json',Origin:base},body:JSON.stringify(value)});assert.equal(r.status,200);return r.json();}
-async function desktopRequest(action,origin=base){return fetch(base+'/desktop',{method:'POST',headers:{'Content-Type':'application/json',Origin:origin},body:JSON.stringify({action})});}
+async function desktopRequest(action,origin=base,extra={}){return fetch(base+'/desktop',{method:'POST',headers:{'Content-Type':'application/json',Origin:origin},body:JSON.stringify({action,...extra})});}
 async function desktop(action){const r=await desktopRequest(action);assert.equal(r.status,200);return r.json();}
 async function waitDesktop(){for(let n=0;n<150;n++){const response=await desktopRequest('status');if(response.ok)return response.json();await delay(200);}throw Error('Desktop window did not become ready');}
 (async()=>{
@@ -28,7 +28,12 @@ async function waitDesktop(){for(let n=0;n<150;n++){const response=await desktop
   await start();
   const initialDesktop=await waitDesktop();assert.equal(initialDesktop.visible,true);assert.equal(initialDesktop.locked,true);
   assert.equal((await desktopRequest('drag')).status,409);
-  assert.equal((await desktop('lock')).locked,false);assert.equal((await desktop('lock')).locked,true);
+  assert.equal((await desktopRequest('move',base,{x:20,y:20})).status,409);
+  assert.equal((await desktop('lock')).locked,false);
+  const origin=await desktop('drag');assert.equal((await desktopRequest('move',base,{x:origin.x+12,y:origin.y+7})).status,200);
+  const moved=await desktop('drag');assert.equal(moved.x,origin.x+12);assert.equal(moved.y,origin.y+7);
+  assert.equal((await desktopRequest('move',base,{x:origin.x,y:origin.y})).status,200);
+  assert.equal((await desktop('lock')).locked,true);
   assert.equal((await desktop('toggle')).visible,false);assert.equal((await desktop('toggle')).visible,true);
   assert.equal((await desktopRequest('toggle','https://example.com')).status,403);
   assert.equal((await desktop('status')).visible,true);assert.equal((await desktopRequest('invalid')).status,400);
