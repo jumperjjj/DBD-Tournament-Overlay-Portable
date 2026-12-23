@@ -2,3 +2,9 @@ node_modules/
 src-tauri/target/
 .preview-state/
 *.log
+
+.cloud-public/
+.cloud-pages/
+.wrangler/
+.source-upload/
+code-source.zip

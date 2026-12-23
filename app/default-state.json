@@ -1,5 +1,5 @@
 {
-  "designVersion": 2,
+  "designVersion": 3,
   "overlayStyle": 1,
   "bestOf": 5,
   "accentColor": "#facc15",
@@ -29,13 +29,13 @@
   "overlayGradient": true,
   "hudTop": 32,
   "bgColor2": "#303640",
-  "overlayWidth": 1280,
-  "nameSize": 30,
-  "statSize": 28,
-  "iconSize": 36,
-  "scoreSize": 48,
-  "titleSize": 15,
-  "markSize": 17,
+  "overlayWidth": 1160,
+  "nameSize": 28,
+  "statSize": 26,
+  "iconSize": 32,
+  "scoreSize": 42,
+  "titleSize": 14,
+  "markSize": 16,
   "fontFamily": "bebas",
   "gradientStrength": 18,
   "glowEnabled": false,
@@ -49,5 +49,5 @@
   "showKillers": false,
   "killerA": "",
   "killerB": "",
-  "portraitSize": 112
+  "portraitSize": 92
 }

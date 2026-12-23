@@ -10,9 +10,15 @@ struct Store { value: Arc<Mutex<Value>>, tx: watch::Sender<String>, file: PathBu
 fn defaults() -> Value { serde_json::from_str(include_str!("../../app/default-state.json")).unwrap() }
 fn migrate_saved(mut value: Value) -> Value {
     if !value.is_object() { return value; }
-    if value["designVersion"] != 2 {
+    let previous = value["designVersion"].as_u64().unwrap_or(0);
+    if previous < 2 {
         for key in ["accentColor","teamAColor","teamBColor","bgColor","bgColor2","teamHighlights","overlayStyle","glowEnabled","glowColor","glowIntensity","glowRadius"] { value[key]=defaults()[key].clone(); }
-        value["designVersion"]=json!(2);
+    }
+    if previous < 3 {
+        for (key, old) in [("overlayWidth",1280),("nameSize",30),("statSize",28),("iconSize",36),("scoreSize",48),("titleSize",15),("markSize",17),("portraitSize",112)] {
+            if value[key].is_null() || value[key] == old { value[key]=defaults()[key].clone(); }
+        }
+        value["designVersion"]=json!(3);
     }
     value
 }

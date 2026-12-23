@@ -33,8 +33,10 @@ async function waitDesktop(){for(let n=0;n<150;n++){const response=await desktop
   assert.equal((await desktop('lock')).locked,false);
   const origin=await desktop('drag');assert.equal((await desktopRequest('move',base,{x:origin.x+12,y:origin.y+7})).status,200);
   const moved=await desktop('drag');assert.equal(moved.x,origin.x+12);assert.equal(moved.y,origin.y+7);
-  assert.equal((await desktopRequest('move',base,{x:origin.x,y:origin.y})).status,200);
+  assert.equal((await desktop('center')).locked,false);
+  const centered=await desktop('drag');assert.equal(centered.x,origin.x);assert.equal(centered.y,origin.y);
   assert.equal((await desktop('lock')).locked,true);
+  assert.equal((await desktop('center')).locked,true);
   assert.equal((await desktop('toggle')).visible,false);assert.equal((await desktop('toggle')).visible,true);
   assert.equal((await desktopRequest('toggle','https://example.com')).status,403);
   assert.equal((await desktop('status')).visible,true);assert.equal((await desktopRequest('invalid')).status,400);

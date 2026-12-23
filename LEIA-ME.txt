@@ -1,4 +1,4 @@
-DBD Tournament Overlay — 3.0 Teste 2 — Portátil
+DBD Tournament Overlay — 3.0 Teste 3 — Portátil
 
 Extraia o ZIP para uma pasta do seu usuário e execute DBD-Tournament-Overlay.exe.
 Não precisa instalar. Mantenha todos os arquivos juntos.

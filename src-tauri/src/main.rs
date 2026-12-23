@@ -33,10 +33,22 @@ fn desktop_action(app: &tauri::AppHandle, action: &str) -> Result<serde_json::Va
                 control.locked = locked;
             },
             "status" => {},
+            "center" => center_overlay(&overlay).map_err(|e| e.to_string())?,
             _ => return Err("Ação desconhecida".into())
         }
     }
     Ok(serde_json::json!({"visible":control.visible,"locked":control.locked}))
+}
+
+fn center_overlay(overlay: &tauri::WebviewWindow) -> tauri::Result<()> {
+    if let Some(monitor) = overlay.current_monitor()? {
+        let scale = monitor.scale_factor();
+        let size = monitor.size().to_logical::<f64>(scale);
+        let origin = monitor.position().to_logical::<f64>(scale);
+        let width = overlay.outer_size()?.to_logical::<f64>(overlay.scale_factor()).width;
+        overlay.set_position(tauri::LogicalPosition::new(origin.x + ((size.width-width)/2.0).max(0.0),origin.y+30.0))?;
+    }
+    Ok(())
 }
 
 fn move_overlay(app: &tauri::AppHandle, x: i32, y: i32) -> Result<serde_json::Value, String> {
@@ -75,14 +87,10 @@ fn main() {
                 .inner_size(1440.0, 290.0).position(60.0,30.0)
                 .transparent(true).decorations(false).resizable(false)
                 .always_on_top(true).skip_taskbar(true).focused(false).shadow(false).build()?;
-            if let Some(monitor) = overlay.current_monitor()? {
-                let size = monitor.size().to_logical::<f64>(monitor.scale_factor());
-                let origin = monitor.position().to_logical::<f64>(monitor.scale_factor());
-                overlay.set_position(tauri::LogicalPosition::new(origin.x + ((size.width-1440.0)/2.0).max(0.0),origin.y+30.0))?;
-            }
+            center_overlay(&overlay)?;
             overlay.set_ignore_cursor_events(true)?;
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(format!("{base}/panel.html").parse()?))
-                .title("DBD Tournament Overlay · 3.0 Teste 2")
+                .title("DBD Tournament Overlay · 3.0 Teste 3")
                 .data_directory(data_dir.join("WebView"))
                 .inner_size(1180.0, 840.0).min_inner_size(900.0, 650.0).build()?;
             let open = MenuItem::with_id(app, "open", "Abrir aplicativo", true, None::<&str>)?;

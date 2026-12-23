@@ -76,15 +76,16 @@ async function load(){
 async function copyUrl(id,button){try{await navigator.clipboard.writeText($('#'+id).value);button.textContent='Copiado';setTimeout(()=>button.textContent='Copiar',1800);}catch{const input=$('#'+id);input.select();button.textContent='Ctrl+C';}}
 window.addEventListener('DOMContentLoaded',load);
 
-let desktopVisible=true,desktopLocked=true;
+let desktopVisible=true,desktopLocked=true,desktopAvailable=false;
+function centerOverlay(){edit({hudTop:32});if(desktopAvailable)desktopAction('center');}
 async function desktopAction(action){
- try{const response=await fetch('/desktop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});if(!response.ok)throw Error('HTTP '+response.status);const result=await response.json();desktopVisible=result.visible;desktopLocked=result.locked;$('#desktopToggle').textContent=desktopVisible?'Ocultar no desktop':'Mostrar no desktop';$('#desktopLock').textContent=desktopLocked?'Desbloquear posição':'Bloquear posição';$('#desktopLock').disabled=!desktopVisible;$('#desktopHint').textContent=desktopLocked?'Desbloqueie a posição para arrastar a overlay.':'Arraste a própria overlay para mover.';}catch{$('#desktopHint').textContent='Não foi possível controlar a janela da overlay.';}
+ try{const response=await fetch('/desktop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});if(!response.ok)throw Error('HTTP '+response.status);const result=await response.json();desktopAvailable=true;desktopVisible=result.visible;desktopLocked=result.locked;$('#desktopToggle').textContent=desktopVisible?'Ocultar no desktop':'Mostrar no desktop';$('#desktopLock').textContent=desktopLocked?'Desbloquear posição':'Bloquear posição';$('#desktopLock').disabled=!desktopVisible;$('#desktopHint').textContent=desktopLocked?'Desbloqueie a posição para arrastar a overlay.':'Arraste a própria overlay para mover.';}catch{if(action==='status'){for(const id of ['desktopToggle','desktopLock','desktopHint'])$('#'+id).hidden=true;}else $('#desktopHint').textContent='Não foi possível controlar a janela da overlay.';}
 }
 window.addEventListener('DOMContentLoaded',()=>{
  const stage=$('#livePreview'),frame=$('#previewFrame');
  new ResizeObserver(()=>{frame.style.transform='scale('+stage.clientWidth/1920+')';}).observe(stage);
  frame.addEventListener('load',()=>{if(state)frame.contentWindow.postMessage({kind:'overlay-state',state},location.origin);});
- if(window.__TAURI__)desktopAction('status');else{$('#desktopToggle').hidden=true;$('#desktopLock').hidden=true;$('#desktopHint').hidden=true;}
+ desktopAction('status');
 });
 
 const customNumbers=['overlayWidth','nameSize','statSize','iconSize','scoreSize','titleSize','markSize','gradientStrength','glowIntensity','glowRadius','portraitSize'];
