@@ -49,10 +49,10 @@ jobs:
           Copy-Item -LiteralPath LEIA-ME.txt portable-test/LEIA-ME.txt
           $hash = (Get-FileHash -LiteralPath portable-test/DBD-Tournament-Overlay.exe -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  DBD-Tournament-Overlay.exe" | Set-Content portable-test/SHA256SUMS.txt -Encoding ascii
-          Compress-Archive -Path portable-test/* -DestinationPath DBD-Tournament-Overlay-3.0-Teste-2-Portatil.zip
+          Compress-Archive -Path portable-test/* -DestinationPath DBD-Tournament-Overlay-3.0-Teste-3-Portatil.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: DBD-Tournament-Overlay-3.0-Teste-2-Portatil
-          path: DBD-Tournament-Overlay-3.0-Teste-2-Portatil.zip
+          name: DBD-Tournament-Overlay-3.0-Teste-3-Portatil
+          path: DBD-Tournament-Overlay-3.0-Teste-3-Portatil.zip
           retention-days: 30
           if-no-files-found: error
